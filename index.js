@@ -12,7 +12,7 @@ function main()
 
     const canvas = document.querySelector("#main-canvas");
 
-    const gl = canvas.getContext("webgl");
+    const gl = canvas.getContext("webgl2");
 
     if (gl == null)
     {
@@ -20,15 +20,26 @@ function main()
         return;
     }
 
-    const vsSource = `
-    attribute vec4 aVertexPosition;
+    const vsSource = `#version 300 es
     void main() {
-      gl_Position = aVertexPosition;
+      if (gl_VertexID == 0)
+      {
+        gl_Position = vec4(-2.0f, -4.0f, 0.0f, 1.0f);
+      }
+      else if (gl_VertexID == 1)
+      {
+        gl_Position = vec4(2.0f, -4.0f, 0.0f, 1.0f);
+      }
+      else
+      {
+        gl_Position = vec4(0.0f, 10.0f, 0.0f, 1.0f);
+      }
     }
   `;
-    const fsSource = `
+    const fsSource = `#version 300 es
+    out lowp vec4 fragColor;
     void main() {
-      gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
+      fragColor = vec4(1.0f, 0.0f, 1.0f, 1.0f);
     }
   `;
 
@@ -37,6 +48,8 @@ function main()
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
+    gl.useProgram(program);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 3);
 }
 
 function initShaderProgram(gl, vsSource, fsSource)
