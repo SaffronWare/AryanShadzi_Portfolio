@@ -12,10 +12,20 @@ const highp float hit_eps = 0.0001f;
 const highp float hit_off = 0.005f;
 const int max_bounces = 100;
 
+const highp vec3 light_dir = normalize(vec3(1,0,2));
+
 struct Ray
 {
     highp vec3 position;
     highp vec3 direction;
+};
+
+
+struct Hit
+{
+    bool hit;
+    highp vec3 rp;
+    highp float dst;
 };
 
 highp vec3 worldSky(Ray ray)
@@ -28,9 +38,12 @@ highp float worldSDF(Ray ray)
     return length(ray.position - vec3(0,0,2)) - 1.0f;
 }
 
-const highp float normal_eps = 0.001f;
-highp vec3 worldNormal(Ray ray)
+const highp float normal_eps = 0.1f;
+highp vec3 worldNormal(highp vec3 p)
 {
+    Ray ray;
+    ray.position = p;
+    ray.direction = vec3(0);
     Ray rx = ray;
     rx.position.x += normal_eps;
     Ray ry = ray;
@@ -47,28 +60,39 @@ highp vec3 worldNormal(Ray ray)
 }
 
 
-highp vec3 worldColor(Ray ray)
+highp vec3 worldColor(Hit hit)
 {
-    highp vec3 normal = worldNormal(ray);
-    return vec3(0,0,1);
+    highp vec3 normal = worldNormal(hit.rp);
+    return vec3(1,0,1) * abs(dot(light_dir, normal));
 }
 
 const int max_steps = 100;
 const highp float dst_ratio = 0.99f;
-bool hit(Ray ray)
+
+Hit hit(Ray ray)
 {
+    Hit hitva;
+    hitva.hit = false;
+    hitva.dst = 0.0f;
+
     highp float dst = 0.0f;
+
+    
     for (int i = 0; i < max_steps; i++)
     {
         dst = worldSDF(ray);
+        hitva.dst += dst;
 
         if (dst < hit_eps)
         {
-            return true;
+            hitva.hit = true;
+            hitva.rp = ray.position;
+
+            hitva;
         }
         ray.position += ray.direction * dst * dst_ratio;
     }
-    return false;
+    return hitva;
 }
 
 uniform highp float focal_length;
@@ -81,9 +105,11 @@ void main() {
     ray.direction =  normalize(front * focal + right * pos.x + up * pos.y );
 
     highp vec3 outc;
-    if (hit(ray))
+    Hit hitval = hit(ray);
+    if (hitval.hit)
     {
-        outc = worldColor(ray);
+        ray.position = 
+        outc = worldColor(hitval);
     }
     else
     {
